@@ -1,13 +1,16 @@
 # PayneReport
 
-Jednoduchá hra: postava vyskakuje z děr a hráč ji mlátí kladivem. Stačí otevřít `index.html`.
+Jednoduchá hra: postava vyskakuje z děr a hráč ji švihá bičem. Stačí otevřít `index.html`.
 
 Vlastní soubory stačí přidat pod těmito názvy, kód se nemění:
 
 | Soubor | K čemu je |
 | --- | --- |
-| `fotky/1.jpg`, `fotky/2.jpg`, … | Fotky obličeje, číslované od 1 bez mezer (jde i `.jpeg`, `.png`, `.webp`) |
+| `fotky/1.jpg`, `fotky/2.jpg`, … | Fotky obličeje, číslované od 1 bez mezer (jde i `.jpeg`, `.png`, `.webp`; PNG a WebP se berou jako výřez s průhledným pozadím) |
 | `zvuky/report.mp3` | Zvuk, když postava uteče |
-| `zvuky/zasah.mp3` | Zvuk při zásahu |
+| `zvuky/zasah.mp3` | Zvuk při zásahu (teď prásknutí bičem, licence v `zvuky/zasah-LICENSE.txt`) |
+| `zvuky/hudba.mp3` | Hudba během kola |
 
 Dokud soubory chybí, hra použije kreslenou postavičku a pípání.
+
+Hra víc hráčů funguje jen ve verzi na claude.ai, protože používá její spojení mezi diváky (`room`). Jinde se hraje sólo.
