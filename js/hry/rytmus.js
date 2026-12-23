@@ -2,9 +2,7 @@
 {
   const HIT_X = 90, LANE = 365, GOOD = 175, GREAT = 85;
   const mult = c => c >= 20 ? 4 : c >= 10 ? 3 : c >= 5 ? 2 : 1;
-  function note(x, y, s) {
-    shape('#7a5230', c => { c.moveTo(x - 17 * s, y + 13 * s); c.quadraticCurveTo(x - 24 * s, y + 2 * s, x - 12 * s, y); c.quadraticCurveTo(x - 15 * s, y - 9 * s, x - 5 * s, y - 10 * s); c.quadraticCurveTo(x - 2 * s, y - 17 * s, x + 4 * s, y - 21 * s); c.quadraticCurveTo(x + 5 * s, y - 13 * s, x + 7 * s, y - 10 * s); c.quadraticCurveTo(x + 16 * s, y - 8 * s, x + 12 * s, y); c.quadraticCurveTo(x + 24 * s, y + 3 * s, x + 17 * s, y + 13 * s); c.closePath(); }, 2.5);
-  }
+  const note = (x, y, s) => poop(x, y, s, '#7a5230');
   addGame({
     id: 'rytmus', name: 'Do rytmu', seconds: 30, label: 'Body', rhythm: true,
     desc: 'Klepni, když hovínko dojede do kroužku. Přesné rány za sebou násobí body až čtyřikrát.',

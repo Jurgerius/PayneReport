@@ -6,7 +6,7 @@ body{background:#1d5c63;color:#fff6dc;font-family:"Arial Rounded MT Bold","Trebu
 #machine{--w:min(94vw,560px,calc((100dvh - 40px)*.62));width:var(--w);font-size:calc(var(--w)/28);
   background:#d8342b;border-radius:2em 2em 1em 1em;padding:1em;position:relative;
   border:.3em solid #16282b;box-shadow:0 .8em 0 #8f1d18,0 .8em 0 .3em #16282b}
-h1{font-size:2.5em;line-height:1;text-align:center;color:#ffd23f;padding:.25em 0 .4em;
+h1{font-size:min(2.5em,calc((var(--w) - 116px)/7.6));line-height:1;text-align:center;color:#ffd23f;padding:.25em 0 .4em;
   text-shadow:.07em .07em 0 #16282b;text-transform:uppercase}
 #hud{display:flex;justify-content:space-between;background:#16282b;border-radius:.7em;padding:.5em 1em;margin-bottom:.8em}
 #hud div{text-align:center;font-size:1em}
@@ -54,7 +54,7 @@ button:focus-visible{outline:.15em solid #fff;outline-offset:.15em}
 #games svg{width:1.7em;height:1.7em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #menu h3{font-size:max(14px,1.1em);font-weight:normal;color:#b9cdcf;margin-bottom:-.35em}
 #stage{display:block;width:100%;aspect-ratio:400/436;background:#f2b632;border:.3em solid #16282b;border-radius:1em;touch-action:none;cursor:crosshair}
-body:not(.playing) :is(#hud,#players,#board,#stage){display:none}
+body:not(.playing) :is(#back,#hud,#players,#board,#stage){display:none}
 body.playing #menu{display:none}
 body.playing.dom #stage,body.playing:not(.dom) #board{display:none}
 body.haswhip #stage{cursor:pointer}
@@ -62,8 +62,9 @@ body.haswhip #stage{cursor:pointer}
 body:not(.playing){overflow:auto}
 body:not(.playing) #machine{margin:12px 0 28px;width:min(94vw,560px);--w:min(94vw,480px)}
 #count{position:absolute;inset:0;display:grid;place-items:center;font-size:9em;color:#fff;text-shadow:.05em .05em 0 #16282b;pointer-events:none;z-index:4}
-#music{position:absolute;right:.6em;top:.6em;z-index:6;width:max(44px,2.4em);height:max(44px,2.4em);padding:0;font-size:1em;border-radius:50%;display:grid;place-items:center}
-#music svg{width:55%}
+#music,#back{position:absolute;right:.6em;top:.6em;z-index:6;width:max(44px,2.4em);height:max(44px,2.4em);padding:0;font-size:1em;border-radius:50%;display:grid;place-items:center}
+#back{right:auto;left:.6em}
+:is(#music,#back) svg{width:55%}
 #music[aria-pressed=false] .on{display:none}#music[aria-pressed=true] .off{display:none}
 .whip{position:fixed;left:0;top:0;width:170px;height:170px;pointer-events:none;z-index:9;margin:-60px 0 0 -40px;opacity:0;transition:opacity .2s}
 .whip.on{opacity:1}

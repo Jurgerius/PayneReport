@@ -81,6 +81,16 @@ function text(s, x, y, size, fill = '#fff', align = 'center') {
   g2.lineWidth = size / 5; g2.strokeStyle = '#16282b'; g2.strokeText(s, x, y);
   g2.fillStyle = fill; g2.fillText(s, x, y);
 }
+function poop(x, y, s, color) { // tři patra a špička, světlý lesk
+  const X = k => x + k * s, Y = k => y + k * s;
+  const tier = (w, top, h) => shape(color, c => c.roundRect(X(-w), Y(top), 2 * w * s, h * s, h * s / 2), 2.5);
+  tier(20, 2, 12);
+  tier(14, -6, 11);
+  shape(color, c => { c.moveTo(X(-9), Y(-4)); c.quadraticCurveTo(X(-12), Y(-12), X(-3), Y(-14)); c.quadraticCurveTo(X(3), Y(-16), X(2), Y(-23)); c.quadraticCurveTo(X(12), Y(-16), X(9), Y(-4)); c.closePath(); }, 2.5);
+  g2.globalAlpha *= .55;
+  shape('#fff', c => { c.roundRect(X(-14), Y(5), 9 * s, 3 * s, 1.5 * s); c.roundRect(X(-9), Y(-3), 6 * s, 2.6 * s, 1.3 * s); }, 0);
+  g2.globalAlpha /= .55;
+}
 let floats = [], bits = [];
 const say = (s, x, y, fill = '#fff', size = 26) => floats.push({ s, x: clamp(x, 60, W - 60), y, fill, size, at: performance.now() });
 function burst(x, y, colors, n = 14, v = .25) {
@@ -95,7 +105,8 @@ function drawEffects(now) {
 
 // --- kolo ---
 let round = null; // { id, game, seed, n, song, start, g, world, pts, missed, claims, colors, peers }
-let myColor = 0, room = null, lastPublish = 0, doneRound = '', gameIndex = 0, tonight = 0, results = null;
+const doneRounds = new Set(); // dohraná i opuštěná kola, ať mě síť nevtáhne zpátky
+let raf = 0, myColor = 0, room = null, lastPublish = 0, gameIndex = 0, tonight = 0, results = null;
 gameIndex = Math.max(0, +store.get('payne-game') || 0);
 
 const elapsed = () => performance.now() - round.start;
@@ -138,7 +149,7 @@ function frame() {
   if (t >= length() + (others().length ? 400 : 0)) return finish();
   if (round.fin && now - round.fin > 900 && others().every(p => p.presence.round?.id !== round.id || p.presence.fin)) return finish();
   if (now - lastPublish > 500) publish();
-  requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
 }
 function begin(r) {
   const running = !!round;
@@ -154,7 +165,7 @@ function begin(r) {
   readPeers();
   drawScores();
   publish();
-  if (!running) { scrollTo(0, 0); requestAnimationFrame(frame); }
+  if (!running) { scrollTo(0, 0); raf = requestAnimationFrame(frame); }
 }
 function start() {
   unlockAudio();
@@ -162,17 +173,31 @@ function start() {
   const n = 1 + others().length, seed = Math.floor(Math.random() * 2 ** 32);
   begin({ id: Date.now().toString(36) + '-' + seed.toString(36), game: gameIndex, seed, n, song: TRACKS.indexOf(mySong), start: performance.now() + (n > 1 ? 3000 : 800) });
 }
-function finish() {
-  const s = scores(), mine = s.get(ME), g = round.g, missed = round.missed;
-  const table = [...s].map(([who, score]) => ({ who, score, color: colOf(who) })).sort((a, b) => b.score - a.score);
-  g.clear?.();
+function leave() {
+  round.g.clear?.();
   myWhip.show(false);
-  doneRound = round.id;
+  doneRounds.add(round.id);
   round = null;
+  cancelAnimationFrame(raf);
   document.body.className = '';
   $('count').hidden = true;
   loadSong(mySong);
   syncMusic();
+}
+function quit() { // zpět do menu uprostřed kola; ostatní hrají dál
+  if (!round) return;
+  leave();
+  results = null;
+  $('title').textContent = 'Vyber si hru';
+  $('text').textContent = '';
+  $('start').textContent = 'Hrát';
+  publish();
+  drawLobby();
+}
+function finish() {
+  const s = scores(), mine = s.get(ME), g = round.g, missed = round.missed;
+  const table = [...s].map(([who, score]) => ({ who, score, color: colOf(who) })).sort((a, b) => b.score - a.score);
+  leave();
   const key = g.id === 'bouchani' ? 'payne-best' : 'payne-best-' + g.id, best = +store.get(key) || 0, record = mine > best;
   if (record) store.set(key, mine);
   const multi = table.length > 1;
@@ -215,7 +240,7 @@ function drawLobby() {
   $('net').hidden = !room;
   const night = [[myColor, tonight], ...peers.map(p => [p.presence.col, tot(p)])].sort((a, b) => b[1] - a[1]);
   $('net').textContent = !peers.length ? 'Víc hráčů: nasdílej odkaz, a kdo ho otevře, hraje s tebou.'
-    : `Hráčů: ${peers.length + 1}. Kolo se spustí všem.` + (night.some(x => x[1]) ? ' Turnaj: ' + night.map(([c, n]) => `${colorOf(c)[0].toLowerCase()} ${n}`).join(', ') + '.' : '');
+    : `Hráčů: ${peers.length + 1}. ${peers.some(p => p.presence.round) ? 'Ostatní ještě dohrávají.' : 'Kolo se spustí všem.'}` + (night.some(x => x[1]) ? ' Turnaj: ' + night.map(([c, n]) => `${colorOf(c)[0].toLowerCase()} ${n}`).join(', ') + '.' : '');
 }
 function pressed(group, i) { [...group.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j)); }
 function pickGame(i) {
@@ -262,7 +287,7 @@ function readPeers() {
   let changed = false;
   for (const p of others()) {
     const d = p.presence, r = d.round;
-    if (validRound(r) && r.id !== doneRound) {
+    if (validRound(r) && !doneRounds.has(r.id)) {
       const fresh = performance.now() - (seenAt.get(p.peer) || 0) < 60, startAt = performance.now() - r.el;
       if (fresh && (!round || r.id < round.id)) // dva starty naráz: platí dřívější
         return begin({ id: r.id, game: r.game, seed: r.seed, n: clamp(Math.round(r.n), 1, 20), song: r.song, start: startAt });
@@ -347,6 +372,7 @@ function boot() {
   loadSong(mySong);
   $('text').textContent = 'Sedm způsobů, jak mu jednu vrazit.';
   $('start').onclick = start;
+  $('back').onclick = quit;
   $('music').onclick = () => { musicOn = !musicOn; store.set('payne-music', musicOn ? 'on' : 'off'); syncMusic(); };
   myWhip = makeWhip(false);
   myWhip.color(myColor);

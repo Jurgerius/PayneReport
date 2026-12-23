@@ -2,7 +2,7 @@
 
 Sbírka sedmi miniher, ve kterých jde vždycky o to samé: vrazit mu jednu. Stačí otevřít `index.html`.
 
-Hry: Bouchání, Dortostřelnice, Fackovačka, Odpal, Piñata, Sekačka, Do rytmu.
+Hry: Bouchání, Hovnostřelnice, Fackovačka, Odpal, Piñata, Sekačka, Do rytmu.
 
 ## Vlastní soubory
 
