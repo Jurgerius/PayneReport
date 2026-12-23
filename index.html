@@ -11,7 +11,7 @@ html,body{height:100%}
 body{background:#1d5c63;color:#fff6dc;font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
   display:grid;place-items:center;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 [hidden]{display:none!important}
-#machine{--w:min(94vw,560px,calc((100dvh - 40px)*.65));width:var(--w);font-size:calc(var(--w)/28);
+#machine{--w:min(94vw,560px,calc((100dvh - 40px)*.62));width:var(--w);font-size:calc(var(--w)/28);
   background:#d8342b;border-radius:2em 2em 1em 1em;padding:1em;position:relative;
   border:.3em solid #16282b;box-shadow:0 .8em 0 #8f1d18,0 .8em 0 .3em #16282b}
 h1{font-size:2.5em;line-height:1;text-align:center;color:#ffd23f;padding:.25em 0 .4em;
@@ -36,7 +36,7 @@ h1{font-size:2.5em;line-height:1;text-align:center;color:#ffd23f;padding:.25em 0
 .fx.bad{color:#d8342b;text-shadow:.06em .06em 0 #fff}
 @keyframes pop{0%{opacity:1;scale:.5}30%{opacity:1;scale:1.2}100%{opacity:0;scale:1;margin-top:-1em}}
 #overlay{position:absolute;inset:0;background:#16282be0;border-radius:1.6em 1.6em .7em .7em;z-index:5;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center;padding:2em}
+  display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.8em;text-align:center;padding:1.5em 1.5em 3.2em;overflow:auto}
 #overlay h2{font-size:2.4em;color:#ffd23f;line-height:1.1}
 #overlay p{font-size:1.25em;line-height:1.45;max-width:20em}
 button{font:inherit;font-size:1.8em;color:#16282b;background:#ffd23f;border:.15em solid #fff6dc;border-radius:.6em;padding:.45em 1.3em;cursor:pointer}
@@ -51,6 +51,11 @@ button:focus-visible{outline:.15em solid #fff;outline-offset:.15em}
 .chip b{color:#ffd23f;font-variant-numeric:tabular-nums}
 #overlay .chip{font-size:1.25em;background:#2a4448}
 #list{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center;max-width:24em}
+#lyrics{height:1.75em;margin:.45em 0 -.45em;font-size:1.3em;line-height:1.75;text-align:center;white-space:nowrap;position:relative;z-index:6;color:#fff6dc}
+#lyrics .sung{color:#ffd23f}
+#tracks{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center}
+#tracks button{font-size:max(15px,1.2em);min-height:44px;padding:.2em .9em;background:#2a4448;color:#fff6dc;border-color:#6d8487}
+#tracks button[aria-pressed=true]{background:#fff6dc;color:#16282b;border-color:#ffd23f}
 #count{position:absolute;inset:0;display:grid;place-items:center;font-size:9em;color:#fff;text-shadow:.05em .05em 0 #16282b;pointer-events:none;z-index:4}
 #music{position:absolute;right:.6em;top:.6em;z-index:6;width:max(44px,2.4em);height:max(44px,2.4em);padding:0;font-size:1em;border-radius:50%;display:grid;place-items:center}
 #music svg{width:55%}
@@ -62,7 +67,7 @@ button:focus-visible{outline:.15em solid #fff;outline-offset:.15em}
 .whip .ink{stroke:#16282b}.whip .col{stroke:var(--c)}
 .whip .boom{fill:#fff;stroke:#16282b;stroke-width:3;visibility:hidden}
 .whip.snap .boom{visibility:visible}
-body:has(#players .chip) #machine{--w:min(94vw,560px,calc((100dvh - 40px)*.6))}
+body:has(#players .chip) #machine{--w:min(94vw,560px,calc((100dvh - 40px)*.575))}
 @media (hover:hover) and (pointer:fine){.playing #board,.playing .hole{cursor:none}}
 </style>
 </head>
@@ -72,6 +77,7 @@ body:has(#players .chip) #machine{--w:min(94vw,560px,calc((100dvh - 40px)*.6))}
   <div id="hud"><div>Zásahy<b id="score">0</b></div><div>Čas<b id="time">30</b></div><div>Report<b id="missed">0</b></div></div>
   <div id="players"></div>
   <div id="board"></div>
+  <div id="lyrics" aria-hidden="true"></div>
   <div id="count" hidden></div>
   <button id="music" type="button" aria-label="Hudba" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="#16282b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="18" r="3" fill="#16282b"/><circle cx="17" cy="16" r="3" fill="#16282b"/><path d="M10 18V6l10-2v12"/><path class="off" d="M3 3l18 18" stroke="#d8342b" stroke-width="3.5"/></svg></button>
   <div id="overlay">
@@ -79,6 +85,7 @@ body:has(#players .chip) #machine{--w:min(94vw,560px,calc((100dvh - 40px)*.6))}
     <p id="text">Vyskakuje z děr. Švihni ho bičem, než zaleze zpátky.</p>
     <div id="list"></div>
     <button id="start">Hrát</button>
+    <div id="tracks" role="group" aria-label="Hudba"></div>
     <p id="net" hidden></p>
   </div>
 </main>
@@ -86,7 +93,11 @@ body:has(#players .chip) #machine{--w:min(94vw,560px,calc((100dvh - 40px)*.6))}
 // Fotky: fotky/1.jpg, fotky/2.jpg ... (i jpeg, png, webp). Zvuky: viz SOUNDS.
 // Dokud soubory chybí, použije se kreslená postavička a pípání.
 const SOUNDS = { miss: 'zvuky/report.mp3', hit: 'zvuky/zasah.mp3' };
-const MUSIC = 'zvuky/hudba.mp3';
+const TRACKS = [
+  { id: 'dechovka', name: 'Dechovka', bpm: 146 },
+  { id: 'diskoteka', name: 'Diskotéka', bpm: 136 },
+  { id: 'koleda', name: 'Koleda', bpm: 112 },
+]; // soubory zvuky/hudba-<id>.mp3
 const GAME_SECONDS = 30;
 
 const $ = id => document.getElementById(id);
@@ -143,15 +154,54 @@ function unlockAudio() { // mobily pustí zvuk jen po klepnutí
 }
 
 // --- hudba ---
-const music = new Audio(MUSIC);
-music.loop = true; music.preload = 'auto'; music.volume = .55;
+const music = new Audio();
+music.loop = true; music.preload = 'auto'; music.volume = .7;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 let musicOn = store.get('payne-music') !== 'off';
+let song = TRACKS.find(t => t.id === store.get('payne-track')) || TRACKS[0];
+let preview = false; // ukázka v menu
+music.src = `zvuky/hudba-${song.id}.mp3`;
 function syncMusic() {
   $('music').setAttribute('aria-pressed', musicOn);
-  if (musicOn && round) music.play().catch(() => {}); else music.pause();
+  if (musicOn && (round || preview)) music.play().catch(() => {}); else music.pause();
 }
 $('music').onclick = () => { musicOn = !musicOn; store.set('payne-music', musicOn ? 'on' : 'off'); syncMusic(); };
+$('tracks').append(...TRACKS.map(t => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = t.name;
+  b.setAttribute('aria-pressed', t === song);
+  b.onclick = () => {
+    if (t !== song) { song = t; music.src = `zvuky/hudba-${t.id}.mp3`; store.set('payne-track', t.id); }
+    [...$('tracks').children].forEach(x => x.setAttribute('aria-pressed', x === b));
+    preview = musicOn = true;
+    store.set('payne-music', 'on');
+    syncMusic();
+  };
+  return b;
+}));
+
+// Karaoke: každá slabika je na jednu dobu, řádek má 8 dob, předehra taky 8.
+const CHORUS = ['Hov-no, hov-no, hně-dý sen,', 'vo-níš ce-lý bo-ží den,', 'hov-no, hov-no, lás-ko má,', 'kdo tě šláp-ne, ten tě má!'];
+const LYRICS = [...CHORUS, 'Le-ží hov-no na sil-ni-ci,', 'pa-ří se jak na pán-vi-ci,', 'mou-cha kři-čí: to je krá-sa,', 'dnes-ka ve-čer bu-de ma-sa!',
+  ...CHORUS, 'Spad-lo z_ne-be do po-lév-ky,', 'ku-chař ří-ká: to jsou švest-ky,', 'ba-bič-ka si při-dat da-la,', 'ce-lou noc pak pro-zpí-va-la!'];
+let shownLine = -2;
+setInterval(() => {
+  const beat = music.paused ? -99 : (music.currentTime + .1) * song.bpm / 60 - 8;
+  const line = beat < -1 ? -1 : Math.min(LYRICS.length - 1, Math.max(0, Math.floor((beat + .5) / 8)));
+  if (line !== shownLine) {
+    shownLine = line;
+    let at = 0;
+    $('lyrics').replaceChildren(...(line < 0 ? [] : LYRICS[line].split(' ').flatMap(w => {
+      const el = document.createElement('span');
+      el.dataset.at = at;
+      at += w.split('-').length;
+      el.textContent = w.replaceAll('-', '').replace('_', '\u00a0');
+      return [el, ' '];
+    })));
+  }
+  for (const el of $('lyrics').children) el.classList.toggle('sung', beat - line * 8 >= el.dataset.at);
+}, 50);
 
 // --- biče ---
 const COLORS = [['Červený', '#e94f37'], ['Modrý', '#2f7de1'], ['Zelený', '#35a853'], ['Fialový', '#9b4fd1'],
@@ -311,7 +361,7 @@ function begin(r) {
   holes.forEach(h => { h.k = -1; h.el.classList.remove('up', 'hit'); });
   $('overlay').hidden = true;
   document.body.classList.add('playing');
-  music.currentTime = 0;
+  preview = false;
   syncMusic();
   readPeers();
   drawScores();
