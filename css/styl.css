@@ -65,6 +65,7 @@ body:not(.playing) #machine{margin:12px 0 28px;width:min(94vw,560px);--w:min(94v
 #music,#back{position:absolute;right:.6em;top:.6em;z-index:6;width:max(44px,2.4em);height:max(44px,2.4em);padding:0;font-size:1em;border-radius:50%;display:grid;place-items:center}
 #back{right:auto;left:.6em}
 :is(#music,#back) svg{width:55%}
+@media (max-height:520px) and (min-aspect-ratio:4/3){.playing #back{left:-60px}.playing #music{right:-60px}}
 #music[aria-pressed=false] .on{display:none}#music[aria-pressed=true] .off{display:none}
 .whip{position:fixed;left:0;top:0;width:170px;height:170px;pointer-events:none;z-index:9;margin:-60px 0 0 -40px;opacity:0;transition:opacity .2s}
 .whip.on{opacity:1}
